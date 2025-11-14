@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sistema Logístico — Layout com Hambúrguer</title>
+
+  <!-- Bootstrap 5 (CDN) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.4/font/bootstrap-icons.css" rel="stylesheet">
+
+  <style>
+    :root{
+      --brand: #0d6efd;
+      --bg: #f6f9fc;
+      --card: #ffffff;
+    }
+    body { background: var(--bg); color: #1f2937; }
+    .navbar-brand { font-weight:700; color:var(--brand); }
+    .offcanvas-header { background: linear-gradient(90deg, rgba(13,110,253,0.06), rgba(13,110,253,0.02)); }
+    .card { border-radius: .6rem; box-shadow: 0 6px 18px rgba(15,23,42,0.04); }
+    .section { padding-top: 8px; padding-bottom: 8px; }
+    .results-box { background:#e9f4ff; border:1px solid #d0e7ff; padding:12px; border-radius:6px; }
+    .muted-sm { color:#6b7280; font-size:.95rem; }
+    footer { color:#6b7280; padding:20px 0; }
+    .table-wrap { overflow-x:auto; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-light bg-white shadow-sm mb-4">
+  <div class="container">
+    <div class="d-flex align-items-center">
+      <button class="btn btn-outline-secondary me-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuOffcanvas" aria-controls="menuOffcanvas">
+        <i class="bi bi-list" style="font-size:1.25rem"></i>
+      </button>
+      <a class="navbar-brand" href="#">Sistema Logístico</a>
+      <div class="ms-3 muted-sm">Painel de Estoque — inspirado em template</div>
+    </div>
+
+    <div class="d-flex align-items-center">
+      <button id="btnExport" class="btn btn-primary btn-sm me-2"><i class="bi bi-download me-1"></i> Exportar CSV</button>
+      <button id="btnClear" class="btn btn-outline-secondary btn-sm"><i class="bi bi-gear"></i></button>
+    </div>
+  </div>
+</nav>
+
+<div class="offcanvas offcanvas-start" tabindex="-1" id="menuOffcanvas" aria-labelledby="menuOffcanvasLabel">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title" id="menuOffcanvasLabel">Menu</h5>
+    <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Fechar"></button>
+  </div>
+  <div class="offcanvas-body">
+    <div class="list-group">
+      <a class="list-group-item list-group-item-action" href="#" data-target="tab-prod">1) Cadastrar Produto</a>
+      <a class="list-group-item list-group-item-action" href="#" data-target="tab-mov">2) Registrar Movimentação</a>
+      <a class="list-group-item list-group-item-action" href="#" data-target="tab-ind">3) Indicadores & PP</a>
+      <a class="list-group-item list-group-item-action" href="#" data-target="tab-fin">4) Produtos & Finanças</a>
+      <a class="list-group-item list-group-item-action" href="#" data-target="tab-hist">5) Histórico de Movimentos</a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <div id="appTabs">
+
+    <div id="tab-prod" class="card custom-card mb-3 tab-pane">
+      <div class="card-body">
+        <h4 class="mb-3">1) Cadastrar Produto</h4>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">SKU</label>
+            <input id="p_sku" type="text" class="form-control" placeholder="Código único" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Nome do Produto</label>
+            <input id="p_nome" type="text" class="form-control" placeholder="Ex: Parafuso Sextavado M8" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Quantidade Inicial</label>
+            <input id="p_qtd" type="number" min="0" class="form-control" value="0" />
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label">Preço Unitário (R$)</label>
+            <input id="p_preco" type="text" class="form-control" placeholder="Use ponto ou vírgula, ex: 12.50" />
+          </div>
+
+          <div class="col-12 mt-2">
+            <div class="d-flex gap-2">
+              <button id="btnAddProd" class="btn btn-success">Salvar Produto</button>
+              <button id="btnResetForm" class="btn btn-outline-secondary">Limpar Campos</button>
+            </div>
+            <div id="msgProd" class="mt-2 muted-sm"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-mov" class="card custom-card mb-3 tab-pane" style="display:none;">
+      <div class="card-body">
+        <h4 class="mb-3">2) Registrar Movimentação</h4>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">SKU</label>
+            <input id="m_sku" type="text" class="form-control" placeholder="SKU do produto" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Tipo de Movimentação</label>
+            <select id="m_tipo" class="form-select">
+              <option value="entrada">Entrada no Estoque</option>
+              <option value="saida">Saída/Consumo</option>
+            </select>
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Quantidade</label>
+            <input id="m_qtd" type="number" min="1" class="form-control" value="1" />
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Data</label>
+            <input id="m_data" type="date" class="form-control" />
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Valor Unitário (Opcional)</label>
+            <input id="m_valor" type="text" class="form-control" placeholder="Ex: 12.50" />
+          </div>
+
+          <div class="col-12 mt-2">
+            <div class="d-flex gap-2">
+              <button id="btnAddMov" class="btn btn-primary">Registrar Movimento</button>
+              <button id="btnClearMov" class="btn btn-outline-secondary">Limpar Campos</button>
+            </div>
+            <div id="msgMov" class="mt-2 muted-sm"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-ind" class="card custom-card mb-3 tab-pane" style="display:none;">
+      <div class="card-body">
+        <h4 class="mb-3">3) Indicadores & Ponto de Pedido (PP)</h4>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">SKU do Produto</label>
+            <input id="i_sku" type="text" class="form-control" placeholder="SKU para calcular" />
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Meses p/ Média Móvel (CMM)</label>
+            <input id="i_meses" type="number" min="1" class="form-control" value="3" />
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Tempo de Reposição (dias)</label>
+            <input id="i_tempo" type="number" min="0" class="form-control" value="7" />
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Dias Estoque Mínimo</label>
+            <input id="i_min_dias" type="number" min="0" class="form-control" value="5" />
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Lote de Reposição</label>
+            <input id="i_lote" type="text" class="form-control" value="0.70" placeholder="Ex: 0.70 ou 100" />
+          </div>
+
+          <div class="col-12 mt-2">
+            <button id="btnCalc" class="btn btn-info w-100">Calcular Indicadores</button>
+            <div id="results" class="results-box mt-3">
+              <p class="mb-0">Os resultados do cálculo aparecerão aqui.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-fin" class="card custom-card mb-3 tab-pane" style="display:none;">
+      <div class="card-body">
+        <h4 class="mb-3">4) Produtos & Finanças</h4>
+        <div class="row">
+          <div class="col-lg-4">
+            <div id="financeSummary" class="finance-card mb-3">
+              <h5 class="mb-1" style="color:#198754">Resumo Financeiro Mensal</h5>
+              <p class="muted-sm mb-1">Mês/Ano: <strong id="currentMonthDisplay">-</strong></p>
+              <p class="mb-1">Faturamento Bruto (Saídas R$): <strong id="totalFaturamento" style="color:#198754">R$ 0,00</strong></p>
+              <p class="mb-0">Custo de Saída (Base R$): <strong id="totalCusto" style="color:#cc0000">R$ 0,00</strong></p>
+            </div>
+          </div>
+
+          <div class="col-lg-8">
+            <h6 class="mb-2">Produtos Cadastrados</h6>
+            <div class="table-wrap">
+              <table id="tblProdutos" class="table table-sm" style="min-width:600px;">
+                <thead class="table-light"><tr><th>SKU</th><th>Nome</th><th>Preço R$</th><th>Qtd. Atual</th><th>Valor Total R$</th></tr></thead>
+                <tbody id="tblProdutosBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-hist" class="card custom-card mb-3 tab-pane" style="display:none;">
+      <div class="card-body">
+        <h4 class="mb-3">5) Histórico de Movimentos</h4>
+        <div class="table-wrap">
+          <table id="tblMovs" class="table table-sm" style="min-width:600px;">
+            <thead class="table-light"><tr><th>Data</th><th>SKU</th><th>Tipo</th><th>Qtd</th><th>Valor R$</th></tr></thead>
+            <tbody id="tblMovsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="text-center mt-4 mb-4">
+    Criador do sistema - David Henrique dos Santos
+  </footer>
+
+</div>
+
+<script>
+function parseNumberFlexible(s){
+  if(s === null || s === undefined) return 0;
+  if(typeof s === 'number') return s;
+  s = String(s).trim().replace(',', '.');
+  let v = parseFloat(s);
+  return isNaN(v) ? 0 : v;
+}
+function fmtCurrency(v){
+  return Number(v).toFixed(2).replace('.', ',');
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+const KEY_PRODS = 'ce5_prods_v1';
+const KEY_MOVS  = 'ce5_movs_v1';
+
+let prods = JSON.parse(localStorage.getItem(KEY_PRODS) || '[]');
+let movs  = JSON.parse(localStorage.getItem(KEY_MOVS) || '[]');
+
+function saveState(){ localStorage.setItem(KEY_PRODS, JSON.stringify(prods)); localStorage.setItem(KEY_MOVS, JSON.stringify(movs)); }
+
+const el = id => document.getElementById(id);
+const tblProdutosBody = el('tblProdutosBody');
+const tblMovsBody = el('tblMovsBody');
+const resultsBox = el('results');
+
+function renderFinanceSummary() {
+    const hoje = new Date();
+    const anoMesAtual = hoje.toISOString().slice(0, 7); 
+
+    let totalFaturamento = 0;
+    let totalCusto = 0;
+
+    movs.forEach(m => {
+        const movAnoMes = new Date(m.data).toISOString().slice(0, 7);
+        if (movAnoMes === anoMesAtual) {
+            const prod = prods.find(p => p.sku === m.sku);
+            const precoBase = prod ? prod.preco : 0; 
+
+            if (m.tipo === 'saida') {
+                totalFaturamento += m.qtd * m.valorUnit;
+                totalCusto += m.qtd * precoBase;
+            }
+        }
+    });
+
+    const monthNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+    const currentMonthName = monthNames[hoje.getMonth()];
+
+    if(el('currentMonthDisplay')) el('currentMonthDisplay').textContent = `${currentMonthName} / ${hoje.getFullYear()}`;
+    if(el('totalFaturamento')) el('totalFaturamento').textContent = `R$ ${fmtCurrency(totalFaturamento)}`;
+    if(el('totalCusto')) el('totalCusto').textContent = `R$ ${fmtCurrency(totalCusto)}`;
+}
+
+function renderProducts(){
+  tblProdutosBody.innerHTML = '';
+  prods.forEach(p=>{
+    const tr = document.createElement('tr');
+    tr.style.cssText = 'cursor: pointer;'; 
+    tr.innerHTML = `<td><a href="#" class="sku-link" style="color: var(--brand);" data-sku="${p.sku}">${p.sku}</a></td>
+                    <td>${p.nome}</td>
+                    <td>R$ ${fmtCurrency(p.preco)}</td>
+                    <td>${p.qtd}</td>
+                    <td>R$ ${fmtCurrency(p.valorTotal || 0)}</td>`;
+    tblProdutosBody.appendChild(tr);
+  });
+  document.querySelectorAll('.sku-link').forEach(a=>{
+    a.addEventListener('click', (ev)=>{
+      ev.preventDefault();
+      const s = a.dataset.sku;
+      if(el('m_sku')) el('m_sku').value = s; 
+      if(el('i_sku')) el('i_sku').value = s; 
+      if(el('p_sku')) el('p_sku').value = s;
+    });
+  });
+  renderFinanceSummary();
+}
+
+function renderMovs(){
+  tblMovsBody.innerHTML = '';
+  const arr = movs.slice().sort((a,b)=> new Date(b.data) - new Date(a.data));
+  arr.forEach(m=>{
+    const isSaida = m.tipo === 'saida';
+    const rowClass = isSaida ? 'saida-row' : 'entrada-row';
+    const tr = document.createElement('tr');
+    tr.className = rowClass;
+    tr.innerHTML = `<td>${m.data}</td>
+                    <td>${m.sku}</td>
+                    <td>${m.tipo.toUpperCase()}</td>
+                    <td>${m.qtd}</td>
+                    <td>R$ ${fmtCurrency(m.valorTotal)}</td>`;
+    tblMovsBody.appendChild(tr);
+  });
+}
+
+function calcMediaMovelMensal(sku, mesesDesejados, resultsBox){
+  mesesDesejados = Math.max(1, parseInt(mesesDesejados) || 1);
+  const consumo = movs.filter(m => m.sku === sku && m.tipo === 'saida');
+  const consumoMensal = consumo.reduce((acc, m) => {
+    const data = new Date(m.data);
+    const anoMes = data.toISOString().slice(0, 7); 
+    if (!acc[anoMes]) { acc[anoMes] = 0; }
+    acc[anoMes] += m.qtd;
+    return acc;
+  }, {});
+  const mesesOrdenados = Object.keys(consumoMensal).sort((a, b) => b.localeCompare(a)).map(key => ({ mes: key, qtd: consumoMensal[key] }));
+  const mesesDisponiveis = mesesOrdenados.length;
+  if (mesesDisponiveis === 0) {
+    resultsBox.innerHTML = `<div class="alert-box">Erro: Não há consumo (saídas) registrado para o SKU ${sku}.</div>`;
+    return null;
+  }
+  if (mesesDisponiveis < mesesDesejados) {
+    resultsBox.innerHTML = `<div class="alert-box">Aviso: Apenas ${mesesDisponiveis} meses de consumo registrados. Não é possível calcular CMM para ${mesesDesejados} meses.</div>`;
+    return null; 
+  }
+  const mesesSelecionados = mesesOrdenados.slice(0, mesesDesejados);
+  const totalConsumo = mesesSelecionados.reduce((sum, mes) => sum + mes.qtd, 0);
+  return totalConsumo / mesesDesejados;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderProducts();
+  renderMovs();
+
+  // offcanvas menu -> tabs
+  document.querySelectorAll('[data-target]').forEach(a=>{
+    a.addEventListener('click', (ev)=>{
+      ev.preventDefault();
+      const t = a.getAttribute('data-target');
+      document.querySelectorAll('.tab-pane').forEach(p=> p.style.display='none');
+      const elTarget = document.getElementById(t);
+      if(elTarget) elTarget.style.display = 'block';
+      const off = bootstrap.Offcanvas.getInstance(document.getElementById('menuOffcanvas'));
+      if(off) off.hide();
+      const first = elTarget.querySelector('input,select,button');
+      if(first) first.focus();
+    });
+  });
+
+  if(el('btnAddProd')) el('btnAddProd').addEventListener('click', ()=>{
+      const sku = el('p_sku').value.trim();
+      const nome = el('p_nome').value.trim();
+      const preco = parseNumberFlexible(el('p_preco').value);
+      const qtd = Math.max(0, parseInt(el('p_qtd').value) || 0);
+      if(!sku || !nome){ el('msgProd').textContent = 'SKU e Nome são obrigatórios.'; return; }
+      if(prods.find(x=>x.sku === sku)){ el('msgProd').textContent = 'SKU já cadastrado. Use outro ou edite.'; return; }
+      prods.push({ sku, nome, preco, qtd, valorTotal: qtd * preco });
+      saveState(); renderProducts(); el('msgProd').textContent = 'Produto cadastrado com sucesso.';
+      setTimeout(()=>el('msgProd').textContent='',2000);
+      el('p_nome').value=''; el('p_preco').value=''; el('p_qtd').value=0;
+  });
+
+  if(el('btnResetForm')) el('btnResetForm').addEventListener('click', ()=>{ el('p_sku').value=''; el('p_nome').value=''; el('p_preco').value=''; el('p_qtd').value=0; el('msgProd').textContent=''; });
+
+  if(el('btnAddMov')) el('btnAddMov').addEventListener('click', ()=>{
+      const sku = el('m_sku').value.trim();
+      const tipo = el('m_tipo').value;
+      const qtd = Math.max(0, parseInt(el('m_qtd').value) || 0);
+      const data = el('m_data').value || (new Date()).toISOString().slice(0,10);
+      const valorUnit = el('m_valor').value.trim();
+      if(!sku){ el('msgMov').textContent = 'SKU obrigatório.'; return; }
+      const prod = prods.find(x=>x.sku === sku);
+      if(!prod){ el('msgMov').textContent = 'Produto não encontrado. Cadastre antes.'; return; }
+      if(qtd <= 0){ el('msgMov').textContent = 'Quantidade inválida.'; return; }
+      if(tipo === 'saida' && qtd > prod.qtd){ el('msgMov').textContent = `Estoque insuficiente. Atual: ${prod.qtd}`; return; }
+      const unit = valorUnit ? parseNumberFlexible(valorUnit) : prod.preco;
+      const valorTotalMov = qtd * unit; 
+      if(tipo === 'entrada') {
+          prod.qtd += qtd; 
+      } else {
+          prod.qtd -= qtd; 
+      }
+      prod.valorTotal = prod.qtd * prod.preco; 
+      const mov = { id: uid(), sku, tipo, qtd, data, valorUnit: unit, valorTotal: valorTotalMov };
+      movs.push(mov); saveState(); renderProducts(); renderMovs(); el('msgMov').textContent='Movimento registrado.';
+      setTimeout(()=>el('msgMov').textContent='',2000);
+      el('m_sku').value=''; el('m_qtd').value=1; el('m_data').value=''; el('m_valor').value='';
+  });
+
+  if(el('btnClearMov')) el('btnClearMov').addEventListener('click', ()=>{ el('m_sku').value=''; el('m_qtd').value=1; el('m_data').value=''; el('m_valor').value=''; el('msgMov').textContent=''; });
+
+  if(el('btnCalc')) el('btnCalc').addEventListener('click', ()=>{
+      const sku = el('i_sku').value.trim();
+      const meses = parseInt(el('i_meses').value) || 3;
+      const tempo = parseNumberFlexible(el('i_tempo').value) || 0;
+      const minDias = parseNumberFlexible(el('i_min_dias').value) || 0;
+      const loteStr = el('i_lote').value.trim();
+      if(!sku){ resultsBox.innerHTML = `<div class="alert-box">Informe o SKU para calcular</div>`; return; }
+      const prod = prods.find(x=>x.sku===sku);
+      if(!prod){ resultsBox.innerHTML = `<div class="alert-box">Produto não encontrado</div>`; return; }
+      const cmm = calcMediaMovelMensal(sku, meses, resultsBox);
+      if(cmm === null) return;
+      const cmd = cmm / 30.0; 
+      const numLote = parseNumberFlexible(loteStr);
+      let loteQtd = 0;
+      if (cmm > 0 && numLote >= 0.01 && numLote <= 1.0) { 
+          loteQtd = numLote * cmm; 
+      } else if (numLote > 1.0) {
+          loteQtd = numLote; 
+      }
+      const estoqueMin = cmd * minDias; 
+      const demandaLeadTime = cmd * tempo; 
+      const pontoPedido = demandaLeadTime + estoqueMin; 
+      const estoqueMax = estoqueMin + loteQtd;
+      resultsBox.innerHTML = `<h4 style="font-size: 16px; color: var(--brand); margin-bottom: 10px;">Resultados para ${prod.nome}</h4>
+          <div style="font-size: 14px; line-height: 1.6;">
+              <p>CMM (Mensal): <strong>${cmm.toFixed(2)}</strong></p>
+              <p>CMD (Diário): <strong>${cmd.toFixed(2)}</strong></p>
+              <p>Lote Reposição (un): <strong>${loteQtd.toFixed(2)}</strong></p>
+              <p>Estoque Mínimo (un): <strong>${estoqueMin.toFixed(2)}</strong></p>
+              <p>Estoque Máximo (un): <strong>${estoqueMax.toFixed(2)}</strong></p>
+              <p style="font-size: 18px; margin-top: 15px; color: var(--brand); font-weight: bold;">Ponto de Pedido (PP): ${pontoPedido.toFixed(2)}</p>
+          </div>`;
+  });
+
+  if(el('btnExport')) el('btnExport').addEventListener('click', ()=>{
+      const rows = ['SKU,Nome,Preco_Cadastro,Qtd_Atual,Valor_Estoque_Total,Tipo_Mov,Qtd_MOV,Data_Mov,Valor_Total_Movimentacao'];
+      movs.forEach(m => {
+          const p = prods.find(p => p.sku === m.sku) || {nome: '', preco: 0, qtd: 0, valorTotal: 0};
+          rows.push(`${m.sku},"${p.nome.replace(/"/g,'""')}",${p.preco.toFixed(2)},${p.qtd},${(p.valorTotal || 0).toFixed(2)},${m.tipo},${m.qtd},${m.data},${m.valorTotal.toFixed(2)}`);
+      });
+      const csv = rows.join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='Sistema_Logistico_Dados.csv'; a.click(); URL.revokeObjectURL(url);
+  });
+
+  if(el('btnClear')) el('btnClear').addEventListener('click', ()=>{
+      const userAction = window.prompt('ATENÇÃO: Para limpar TODOS os dados (produtos e movimentações), digite CLEAN. Para cancelar, digite CANCEL.');
+      if(userAction === 'CLEAN'){ 
+          prods = []; 
+          movs = []; 
+          saveState(); 
+          window.location.reload();
+      }
+  });
+});
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
